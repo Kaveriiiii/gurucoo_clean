@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { SEO } from "@/components/SEO";
 import "./CareersPage.css";
 
-const APPLY_FORM_LINK = "https://forms.gle/XR7p3yEcvzdZzZms9";
+const APPLY_FORM_LINK = "https://forms.gle/QRECsnJZh1bVhLjt6";
 
 const openRoles = [
   {
