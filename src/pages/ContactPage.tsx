@@ -12,6 +12,7 @@ import { SEO } from "@/components/SEO";
 const FORM_URL = "https://forms.gle/XR7p3yEcvzdZzZms9";
 const WHATSAPP_NUMBER = "917058905200";
 const REDIRECT_FEEDBACK_DELAY_MS = 400;
+const PHONE_NUMBER_PATTERN = /^(?:\+91 ?)?\d(?: ?\d){9}$/;
 
 const studentOptions = ["Less than 300", "300 - 800", "800 - 1500", "More than 1500"];
 const priorityOptions = ["Attendance", "Fees", "Exams/Reports", "Parent Communication", "Full ERP", "Other"];
@@ -53,18 +54,7 @@ function validateField(field: ContactField, rawValue: string): string | undefine
     }
     case "phone": {
       if (!value) return "This field is required.";
-      if (!/^\+?[\d\s\-()]+$/.test(value)) return "Please enter a valid phone number.";
-      const digits = value.replace(/\D/g, "");
-      if (/^(\d)\1+$/.test(digits)) return "Please enter a valid phone number.";
-      if (value.startsWith("+91")) {
-        if (digits.length !== 12 || digits[2] === "0") {
-          return "Please enter a valid phone number.";
-        }
-        return undefined;
-      }
-      if (digits.length < 10 || digits.length > 15) {
-        return "Please enter a valid phone number.";
-      }
+      if (!PHONE_NUMBER_PATTERN.test(value)) return "Please enter a valid phone number.";
       return undefined;
     }
     case "school": {
@@ -250,8 +240,8 @@ export default function ContactPage() {
   return (
     <div className="flex-1 flex flex-col bg-background">
       <SEO
-      title="Contact GuruCool | Book a walkthrough"
-      description="Book a walkthrough or contact GuruCool to discuss your institution's workflows and plans."
+        title="Contact GuruCool | Book a walkthrough"
+        description="Book a walkthrough or contact GuruCool to discuss your institution's workflows and plans."
         canonical="/contact"
       />
       <PageHeader
@@ -356,7 +346,7 @@ export default function ContactPage() {
               {/* Contact Form */}
               <div className="lg:col-span-2">
                 <div className="bg-card rounded-2xl border border-border/50 p-8 shadow-premium">
-              <h2 className="text-heading-xl font-bold text-foreground mb-2">Book a walkthrough or ask a question</h2>
+                  <h2 className="text-heading-xl font-bold text-foreground mb-2">Book a walkthrough or ask a question</h2>
                   <p className="text-body-md text-muted-foreground mb-8">
                     Fill out the form below and we'll reach out via WhatsApp
                   </p>

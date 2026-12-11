@@ -1,84 +1,31 @@
 import { SEO } from "@/components/SEO";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SectionContainer } from "@/components/layout/SectionContainer";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertCircle, CheckCircle2, Info, MessageCircle } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CheckCircle2, MessageCircle } from "lucide-react";
+import type { FormEvent } from "react";
 
 const WHATSAPP_LINK = "https://wa.me/917058905200?text=Hello%20Team%20GuruCool%2C%20I%20would%20like%20to%20book%20a%20structural%20walkthrough.";
-const REDIRECT_FEEDBACK_DELAY_MS = 400;
 
-type SubmissionStatus = "idle" | "redirecting" | "opened" | "error";
+function requestWalkthrough(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  const message = [
+    "Hello Team GuruCool, I'd like to book a structural walkthrough.",
+    `Name: ${data.get("given-name")} ${data.get("family-name")}`,
+    `Institution: ${data.get("organization")}`,
+    `Email: ${data.get("email")}`,
+    `Phone: ${data.get("tel")}`,
+    `Operational challenge: ${data.get("message") || "Not provided"}`,
+  ].join("\n");
+
+  window.open(`https://wa.me/917058905200?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+}
 
 export default function BookDemoPage() {
-  const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>("idle");
-  const [fallbackWhatsAppUrl, setFallbackWhatsAppUrl] = useState<string | null>(null);
-  const isSubmittingRef = useRef(false);
-  const redirectTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (redirectTimerRef.current !== null) {
-        window.clearTimeout(redirectTimerRef.current);
-      }
-    };
-  }, []);
-
-  function requestWalkthrough(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (isSubmittingRef.current) {
-      return;
-    }
-
-    if (redirectTimerRef.current !== null) {
-      window.clearTimeout(redirectTimerRef.current);
-      redirectTimerRef.current = null;
-    }
-
-    isSubmittingRef.current = true;
-    setSubmissionStatus("redirecting");
-    setFallbackWhatsAppUrl(null);
-
-    const data = new FormData(event.currentTarget);
-    const message = [
-      "Hello Team GuruCool, I'd like to book a structural walkthrough.",
-      `Name: ${data.get("given-name")} ${data.get("family-name")}`,
-      `Institution: ${data.get("organization")}`,
-      `Email: ${data.get("email")}`,
-      `Phone: ${data.get("tel")}`,
-      `Operational challenge: ${data.get("message") || "Not provided"}`,
-    ].join("\n");
-
-    const whatsappUrl = `https://wa.me/917058905200?text=${encodeURIComponent(message)}`;
-    let opened = false;
-
-    try {
-      const whatsappWindow = window.open(whatsappUrl, "_blank");
-      if (whatsappWindow && !whatsappWindow.closed) {
-        whatsappWindow.opener = null;
-        opened = true;
-      }
-    } catch {
-      opened = false;
-    }
-
-    redirectTimerRef.current = window.setTimeout(() => {
-      redirectTimerRef.current = null;
-      isSubmittingRef.current = false;
-
-      if (opened) {
-        setSubmissionStatus("opened");
-      } else {
-        setFallbackWhatsAppUrl(whatsappUrl);
-        setSubmissionStatus("error");
-      }
-    }, REDIRECT_FEEDBACK_DELAY_MS);
-  }
   return (
     <>
       <SEO
@@ -168,66 +115,9 @@ export default function BookDemoPage() {
                   <Textarea id="message" name="message" rows={4} className="bg-background" placeholder="e.g. Fee collection tracking is completely manual..." />
                 </div>
 
-                <Button
-                  type="submit"
-                  disabled={submissionStatus === "redirecting"}
-                  aria-busy={submissionStatus === "redirecting"}
-                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-lg py-6"
-                >
-                  {submissionStatus === "redirecting" ? "Opening WhatsApp..." : "Request Walkthrough"}
+                <Button type="submit" className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-lg py-6">
+                  Request Walkthrough
                 </Button>
-
-                {submissionStatus === "redirecting" && (
-                  <Alert
-                    role="status"
-                    aria-live="polite"
-                    className="border-primary/30 bg-muted/40 text-foreground [&>svg]:text-primary"
-                  >
-                    <Info className="h-4 w-4" aria-hidden="true" />
-                    <AlertTitle>Redirecting to WhatsApp...</AlertTitle>
-                    <AlertDescription>
-                      Opening WhatsApp with your walkthrough details. Please wait.
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                {submissionStatus === "opened" && (
-                  <Alert
-                    role="status"
-                    aria-live="polite"
-                    className="border-whatsapp/40 bg-whatsapp/10 text-foreground [&>svg]:text-whatsapp-hover"
-                  >
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    <AlertTitle>WhatsApp opened — please send your message</AlertTitle>
-                    <AlertDescription>
-                      WhatsApp opened successfully. Please send the message to complete your enquiry. Opening WhatsApp does not submit your enquiry automatically.
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                {submissionStatus === "error" && (
-                  <Alert variant="destructive" role="alert" aria-live="assertive">
-                    <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                    <AlertTitle>Unable to open WhatsApp</AlertTitle>
-                    <AlertDescription>
-                      Unable to open WhatsApp. Please try again or contact us directly.
-                      {fallbackWhatsAppUrl && (
-                        <>
-                          {" "}
-                          <a
-                            href={fallbackWhatsAppUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline font-medium hover:opacity-80"
-                          >
-                            Open WhatsApp directly
-                          </a>
-                        </>
-                      )}
-                    </AlertDescription>
-                  </Alert>
-                )}
-
                 <p className="text-xs text-center text-muted-foreground mt-4">
                   By submitting this form, you agree to our privacy policy.
                 </p>

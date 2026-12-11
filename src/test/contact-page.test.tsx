@@ -117,4 +117,75 @@ describe("ContactPage", () => {
     expect(screen.getByText("Unable to open WhatsApp")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open WhatsApp directly/i })).toHaveAttribute("href", url);
   });
+
+  it("accepts valid 10-digit numbers (any starting digit 0-9), unspaced +91, and spaced +91", () => {
+    vi.useFakeTimers();
+    const fakeWin = { closed: false, opener: {} } as unknown as Window;
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(fakeWin);
+    renderContact();
+
+    fill(/^Name \*/i, "Ananya Sharma");
+    fill(/School Name \*/i, "Sunrise Public School");
+    fill(/City \*/i, "Thane");
+
+    const validPhones = [
+      "9876543210",
+      "1234567890",
+      "0123456789",
+      "98765 43210",
+      "+919876543210",
+      "+91 9876543210",
+      "+91 98765 43210",
+      "+91 01234 56789",
+    ];
+
+    validPhones.forEach((validPhone, index) => {
+      fill(/Phone \/ WhatsApp \*/i, validPhone);
+      expect((screen.getByLabelText(/Phone \/ WhatsApp \*/i) as HTMLInputElement).value).toBe(validPhone);
+
+      submitForm();
+
+      expect(screen.queryByText("Please enter a valid phone number.")).not.toBeInTheDocument();
+      expect(openSpy).toHaveBeenCalledTimes(index + 1);
+
+      const url = String(openSpy.mock.calls[index][0]);
+      expect(url.startsWith("https://wa.me/917058905200?text=")).toBe(true);
+      expect(decodeURIComponent(url.split("?text=")[1])).toContain(`Phone / WhatsApp: ${validPhone}`);
+
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+    });
+  });
+
+  it("rejects short, long, non-+91 country code, alphabetic, and malformed phone inputs without opening WhatsApp", () => {
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    renderContact();
+
+    fill(/^Name \*/i, "Ananya Sharma");
+    fill(/School Name \*/i, "Sunrise Public School");
+    fill(/City \*/i, "Thane");
+
+    const invalidPhones = [
+      "123456789",       // shorter than 10 digits
+      "+91 12345",       // shorter than 10 digits with +91
+      "12345678901",     // longer than 10 digits
+      "+9198765432101",  // longer than 10 digits with +91
+      "+1 9876543210",   // another country code
+      "+44 7911123456",  // another country code
+      "abcdef",          // alphabetic characters
+      "98765abc10",      // alphabetic characters mixed with digits
+      "98765-43210",     // unsupported separator
+      "(987) 654-3210",  // malformed input
+    ];
+
+    for (const badPhone of invalidPhones) {
+      fill(/Phone \/ WhatsApp \*/i, badPhone);
+      submitForm();
+
+      expect((screen.getByLabelText(/Phone \/ WhatsApp \*/i) as HTMLInputElement).value).toBe(badPhone);
+      expect(screen.getByText("Please enter a valid phone number.")).toBeInTheDocument();
+      expect(openSpy).not.toHaveBeenCalled();
+    }
+  });
 });
